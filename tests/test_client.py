@@ -72,3 +72,64 @@ def test_unreachable_server_is_reported():
 def test_empty_api_key_rejected():
     with pytest.raises(OrcaError):
         GrokClient("")
+
+
+def test_stream_records_the_latest_usage(fake_api):
+    fake_api.replies = ["abcdefghi"]
+    client = GrokClient("xai-test", base_url=fake_api.url)
+
+    assert "".join(client.stream(MESSAGES, "grok-test")) == "abcdefghi"
+    assert client.last_usage is not None
+    assert client.last_usage.prompt_tokens == 11
+    assert client.last_usage.completion_tokens == 7
+    assert client.last_usage.total_tokens == 18
+
+
+def test_retries_honor_backoff_and_retry_after(fake_api):
+    fake_api.script = [
+        {"status": 503, "body": "unavailable"},
+        {
+            "status": 429,
+            "body": '{"error":{"message":"slow down"}}',
+            "headers": {"Retry-After": "2"},
+        },
+        {"reply": "ok"},
+    ]
+    client = GrokClient("xai-test", base_url=fake_api.url, sleep=lambda _seconds: None)
+
+    assert client.complete(MESSAGES, "grok-test") == "ok"
+    assert client.slept == [0.5, 2.0]
+    assert len(fake_api.requests) == 3
+
+
+def test_client_error_is_not_retried(fake_api):
+    fake_api.script = [{"status": 400, "body": '{"error":{"message":"bad request"}}'}]
+    client = GrokClient("xai-test", base_url=fake_api.url, sleep=lambda _seconds: None)
+
+    with pytest.raises(APIError, match="HTTP 400"):
+        client.complete(MESSAGES, "grok-test")
+
+    assert fake_api.requests and len(fake_api.requests) == 1
+    assert client.slept == []
+
+
+def test_timeout_retries_then_fails(monkeypatch):
+    def urlopen(request, timeout=None):
+        raise TimeoutError()
+
+    monkeypatch.setattr("orca.client.urllib.request.urlopen", urlopen)
+    client = GrokClient("xai-test", timeout=5, sleep=lambda _seconds: None)
+
+    with pytest.raises(APIError, match="timed out") as info:
+        client.complete(MESSAGES, "grok-4.7")
+
+    assert "failed after 3 attempts" in str(info.value)
+    assert client.slept == [0.5, 1.0]
+
+
+def test_list_models(fake_api):
+    client = GrokClient("xai-test", base_url=fake_api.url)
+    ids, raw = client.list_models()
+    assert ids == ["grok-4.7", "grok-4.5"]
+    assert raw["object"] == "list"
+    assert fake_api.requests[0]["path"].endswith("/models")
