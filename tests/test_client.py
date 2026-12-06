@@ -63,9 +63,10 @@ def test_http_error_with_plain_text_body(fake_api):
 
 
 def test_unreachable_server_is_reported():
-    client = GrokClient("xai-test", base_url="http://127.0.0.1:9/v1", timeout=2)
+    # Some platforms refuse the connection; others wait until the timeout.
+    client = GrokClient("xai-test", base_url="http://127.0.0.1:9/v1", timeout=0.5)
 
-    with pytest.raises(APIError, match="could not reach"):
+    with pytest.raises(APIError, match="could not reach|timed out"):
         client.complete(MESSAGES, "grok-test")
 
 

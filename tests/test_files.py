@@ -4,6 +4,12 @@ from orca.errors import OrcaError
 from orca.files import MAX_TEXT_BYTES, compose_content, load_images, load_text_files
 
 
+def test_crlf_text_is_normalized(tmp_path):
+    path = tmp_path / "notes.txt"
+    path.write_bytes(b"alpha\r\nbeta\r\n")
+    assert load_text_files([str(path)])[0][1] == "alpha\nbeta\n"
+
+
 def test_compose_matches_plain_question_and_pipe():
     assert compose_content("summarize", "line one\nline two", [], []) == (
         "summarize\n\nline one\nline two"

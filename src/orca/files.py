@@ -37,7 +37,7 @@ def load_text_files(paths: list[str]) -> list[tuple[str, str]]:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             raise OrcaError(f"{path} is not valid UTF-8") from None
-        loaded.append((raw, text))
+        loaded.append((raw, text.replace("\r\n", "\n").replace("\r", "\n")))
     return loaded
 
 
