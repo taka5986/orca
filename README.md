@@ -10,7 +10,7 @@
 - Streams answers token by token (or `--no-stream`)
 - Interactive multi-turn chat: `orca chat`
 - `--system`, `--model`, `--temperature`, `--max-tokens`
-- Zero runtime dependencies (Python standard library only), Python 3.9+
+- Zero runtime dependencies (Python standard library only), Python 3.10+
 
 [中文说明](#中文说明)
 
@@ -143,7 +143,7 @@ ruff check . && ruff format --check .
 - 默认流式输出（可用 `--no-stream` 关闭）
 - 交互式多轮对话：`orca chat`
 - 支持 `--system`、`--model`、`--temperature`、`--max-tokens`
-- 无第三方运行时依赖，只需 Python 3.9+
+- 无第三方运行时依赖，只需 Python 3.10+
 
 ### 安装
 
